@@ -7,6 +7,7 @@ import { useRecipes } from '../data/useRecipes';
 import type { Ingredient, Recipe } from '../domain/recipe';
 import { formatMinutes, getTotalTimeMinutes, TEST_USER } from '../domain/recipe';
 import { DeleteRecipeDialog } from '../features/recipes/DeleteRecipeDialog';
+import { getRecipeCatalogHref } from '../features/recipes/catalog-query';
 
 function formatIngredientAmount(ingredient: Ingredient, currentServings: number, baseServings: number): string {
   if (ingredient.amount === null) return ingredient.note ?? 'по вкусу';
@@ -55,7 +56,7 @@ function RecipeDetails({ recipe }: { recipe: Recipe }) {
   return (
     <article className="recipe-page">
       {location.state?.published && <p className="form-notice" role="status">Рецепт опубликован в каталоге этого браузера.</p>}
-      <Link className="back-link" to="/recipes">← Вернуться в каталог</Link>
+      <Link className="back-link" to={getRecipeCatalogHref(location.search)}>← Вернуться в каталог</Link>
       <header className="page-intro recipe-page__intro">
         <p className="eyebrow">{recipe.category}</p>
         <h1>{recipe.title}</h1>
@@ -155,6 +156,7 @@ function RecipeDetails({ recipe }: { recipe: Recipe }) {
 
 export function RecipePage() {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
   const { status, recipes, error, retry } = useRecipes();
 
   if (status === 'loading') return <p role="status">Загружаем рецепт…</p>;
@@ -164,6 +166,7 @@ export function RecipePage() {
         <h1>Не удалось открыть рецепт</h1>
         <p role="alert">{error}</p>
         <Button type="button" onClick={retry}>Повторить</Button>
+        <Link className="back-link" to={getRecipeCatalogHref(location.search)}>← Вернуться в каталог</Link>
       </section>
     );
   }
@@ -174,7 +177,7 @@ export function RecipePage() {
       <section className="placeholder-page">
         <h1>Рецепт не найден</h1>
         <p>Возможно, рецепт больше не доступен.</p>
-        <Link className="back-link" to="/recipes">← Вернуться в каталог</Link>
+        <Link className="back-link" to={getRecipeCatalogHref(location.search)}>← Вернуться в каталог</Link>
       </section>
     );
   }

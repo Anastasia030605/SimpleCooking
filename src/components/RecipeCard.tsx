@@ -1,15 +1,17 @@
 import { Link } from 'react-router-dom';
 import type { Recipe } from '../domain/recipe';
 import { formatMinutes, getTotalTimeMinutes } from '../domain/recipe';
+import { getRecipeHref } from '../features/recipes/catalog-query';
 
 interface RecipeCardProps {
   recipe: Recipe;
+  catalogSearch?: string;
 }
 
-export function RecipeCard({ recipe }: RecipeCardProps) {
+export function RecipeCard({ recipe, catalogSearch }: RecipeCardProps) {
   return (
     <article className="recipe-card">
-      <Link className="recipe-card__link" to={`/recipes/${encodeURIComponent(recipe.id)}`}>
+      <Link className="recipe-card__link" to={getRecipeHref(recipe.id, catalogSearch)}>
         <div className="recipe-card__media">
           {recipe.image ? (
             <img className="recipe-card__image" src={recipe.image.url} alt={recipe.image.alt} />

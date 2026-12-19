@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import type { Recipe } from '../domain/recipe';
+import type { RecipeCardDto } from '../domain/catalog';
 import { formatMinutes, getTotalTimeMinutes } from '../domain/recipe';
 import { getRecipeHref } from '../features/recipes/catalog-query';
 
 interface RecipeCardProps {
-  recipe: Recipe;
+  recipe: RecipeCardDto;
   catalogSearch?: string;
 }
 

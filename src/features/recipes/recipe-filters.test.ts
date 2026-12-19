@@ -20,6 +20,10 @@ function ids(ingredients: IngredientFilters, search = '', maxMinutes: number | n
 }
 
 describe('Фильтрация рецептов по ингредиентам', () => {
+  it.each(['all', 'any'] as const)('приоритет исключения работает и без предварительной обработки URL: %s', (mode) => {
+    expect(ids({ included: [' СОЛЬ ', 'огурец'], excluded: ['соль'], mode })).toEqual(['pepper']);
+    expect(ids({ included: ['соль'], excluded: [' СОЛЬ '], mode })).toEqual(['pepper', 'pasta']);
+  });
   it('собирает отсортированные продукты без повторов по регистру и пробелам', () => {
     expect(getIngredientOptions(recipes)).toEqual([
       { value: 'огурец', label: 'Огурец' },

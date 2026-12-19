@@ -18,7 +18,8 @@ export function IngredientPicker({ options, filters, search, onSearchChange, onM
   const searchId = useId();
   const selectedId = useId();
   const query = normalizeIngredientName(search);
-  const visibleOptions = options.filter((option) => option.value.includes(query));
+  const visibleOptions = options.filter((option) => [option.label, ...(option.aliases ?? [])]
+    .some((name) => normalizeIngredientName(name).includes(query)));
   const selectedGroups = ([
     { key: 'included', label: 'Содержит' },
     { key: 'excluded', label: 'Не содержит' },

@@ -1,5 +1,6 @@
 import { normalizeCategoryName, normalizeIngredientName } from './recipe-filters';
 import type { RecipeFilters, RecipeSort } from './recipe-filters';
+import { normalizeProductSelection } from '../../domain/catalog';
 
 export interface CatalogQuery extends RecipeFilters {
   sort: RecipeSort;
@@ -19,7 +20,7 @@ export function parseMaxMinutes(value: string): number | null {
 
 export function readCatalogQuery(params: URLSearchParams): CatalogQuery {
   const names = (key: string) => [...new Set(params.getAll(key).map(normalizeIngredientName).filter(Boolean))];
-  const excluded = names('exclude');
+  const { include: included, exclude: excluded } = normalizeProductSelection(names('include'), names('exclude'));
   const sort = params.get('sort');
   return {
     search: params.get('q') ?? '',
@@ -27,7 +28,7 @@ export function readCatalogQuery(params: URLSearchParams): CatalogQuery {
     category: normalizeCategoryName(params.get('category') ?? ''),
     ingredients: {
       // Если ссылку отредактировали вручную, исключение имеет приоритет.
-      included: names('include').filter((name) => !excluded.includes(name)),
+      included,
       excluded,
       mode: params.get('mode') === 'any' ? 'any' : 'all',
     },

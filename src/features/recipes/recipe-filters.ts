@@ -1,18 +1,27 @@
 import { getTotalTimeMinutes } from '../../domain/recipe';
-import type { Recipe } from '../../domain/recipe';
+import type { Product, Recipe } from '../../domain/recipe';
+import { normalizeProductSelection } from '../../domain/catalog';
+import type { CatalogSort, IngredientMode } from '../../domain/catalog';
 
 export interface IngredientFilters {
   included: string[];
   excluded: string[];
-  mode: 'all' | 'any';
+  mode: IngredientMode;
 }
 
 export interface IngredientOption {
   value: string;
   label: string;
+  aliases?: readonly string[];
 }
 
-export type RecipeSort = 'default' | 'fastest' | 'newest';
+export type RecipeSort = CatalogSort;
+
+/** Для серверного каталога передаётся полный /api/products, не ингредиенты страницы. */
+export function getProductOptions(products: readonly Product[]): IngredientOption[] {
+  return products.map(({ id, name, aliases }) => ({ value: id, label: name, aliases }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'ru') || a.value.localeCompare(b.value));
+}
 
 export interface RecipeFilters {
   search: string;
@@ -64,8 +73,10 @@ export function getIngredientOptions(recipes: readonly Recipe[], selectedNames: 
 export function filterRecipes(recipes: readonly Recipe[], filters: RecipeFilters): Recipe[] {
   const query = filters.search.trim().toLocaleLowerCase('ru');
   const category = normalizeCategoryName(filters.category);
-  const included = filters.ingredients.included.map(normalizeIngredientName);
-  const excluded = filters.ingredients.excluded.map(normalizeIngredientName);
+  const { include: included, exclude: excluded } = normalizeProductSelection(
+    filters.ingredients.included.map(normalizeIngredientName),
+    filters.ingredients.excluded.map(normalizeIngredientName),
+  );
 
   return recipes.filter((recipe) => {
     if (query && !recipe.title.toLocaleLowerCase('ru').includes(query)) return false;

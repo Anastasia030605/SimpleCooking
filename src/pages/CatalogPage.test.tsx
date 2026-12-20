@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RECIPES_STORAGE_KEY } from '../data/recipeStore';
 import { seedRecipes } from '../data/seedRecipes';
 import { CatalogPage } from './CatalogPage';
@@ -219,6 +219,20 @@ function renderApplication(entries: (string | { pathname: string; search: string
 }
 
 describe('Адрес, тип блюда и порядок рецептов', () => {
+  it('на этапе контракта продолжает открывать старые ссылки локально без запросов к серверу', async () => {
+    const fetcher = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('API ещё не подключён'));
+    try {
+      const params = new URLSearchParams({ q: 'салат', maxMinutes: '20', category: 'салаты',
+        include: 'огурец', exclude: 'томаты', mode: 'all', sort: 'newest' });
+      renderApplication([`/recipes?${params}`]);
+      await screen.findByRole('group', { name: 'Ингредиенты' });
+      expectResults(['Салат с перцем']);
+      expect(new URLSearchParams(currentLocation().search).get('include')).toBe('огурец');
+      expect(new URLSearchParams(currentLocation().search).has('catalogVersion')).toBe(false);
+      expect(localStorage.getItem(RECIPES_STORAGE_KEY)).toBe(JSON.stringify(recipes));
+      expect(fetcher).not.toHaveBeenCalled();
+    } finally { fetcher.mockRestore(); }
+  });
   it('сохраняет все применённые условия в URL и восстанавливает их после повторного открытия', async () => {
     const user = userEvent.setup();
     const view = renderApplication();

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CatalogRequest, CatalogResponse } from '../domain/catalog';
 import { createCatalogApi } from './catalogApi';
-import { CatalogParameterError } from '../features/recipes/catalog-api-query';
+import { CatalogParameterError } from '../domain/catalog-query';
 
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const request: CatalogRequest = {

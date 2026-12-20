@@ -46,6 +46,11 @@ export const CATALOG_LIMITS = {
 export const DEFAULT_PAGE_SIZE = 12;
 export const PRODUCT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Одинаковое сравнение категорий в локальном UI и будущем серверном обработчике. */
+export function normalizeCategoryName(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ru');
+}
+
 /** Вызывается после разрешения названий/синонимов в ID, иначе пересечение можно пропустить. */
 export function normalizeProductSelection(include: readonly string[], exclude: readonly string[]) {
   const excluded = [...new Set(exclude)];

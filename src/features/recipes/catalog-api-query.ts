@@ -1,67 +1,12 @@
-import { CATALOG_LIMITS, DEFAULT_PAGE_SIZE, PRODUCT_ID_PATTERN, normalizeProductSelection } from '../../domain/catalog';
-import type { ApiErrorDetail, CatalogRequest } from '../../domain/catalog';
+import { CATALOG_LIMITS, DEFAULT_PAGE_SIZE, PRODUCT_ID_PATTERN } from '../../domain/catalog';
+import type { CatalogRequest } from '../../domain/catalog';
 import type { Product } from '../../domain/recipe';
-import { normalizeCategoryName, normalizeIngredientName } from './recipe-filters';
+import { CATALOG_API_PARAMS, CatalogParameterError, normalizeCatalogRequest, toCatalogApiParams } from '../../domain/catalog-query';
+import { normalizeIngredientName } from './recipe-filters';
 import { parseMaxMinutes } from './catalog-query';
+export { CatalogParameterError, normalizeCatalogRequest, toCatalogApiParams } from '../../domain/catalog-query';
 
-const API_PARAMS = ['q', 'maxMinutes', 'category', 'include', 'exclude', 'mode', 'sort', 'page', 'pageSize'];
-const UI_PARAMS = [...API_PARAMS, 'catalogVersion'];
-
-export class CatalogParameterError extends Error {
-  constructor(public readonly details: ApiErrorDetail[]) {
-    super('Проверьте параметры поиска.');
-    this.name = 'CatalogParameterError';
-  }
-}
-
-/** Строгая граница API; неизвестные ID проверяет сервер, формат — также клиент. */
-export function normalizeCatalogRequest(request: CatalogRequest): CatalogRequest {
-  const details: ApiErrorDetail[] = [];
-  const invalid = (field: string, message: string) => details.push({ field, code: 'INVALID_VALUE', message });
-  const q = request.q.trim();
-  const category = normalizeCategoryName(request.category);
-  if ([...q].length > CATALOG_LIMITS.q) invalid('q', 'Название слишком длинное.');
-  if ([...category].length > CATALOG_LIMITS.category) invalid('category', 'Категория слишком длинная.');
-  for (const [field, value, max] of [
-    ['page', request.page, CATALOG_LIMITS.page], ['pageSize', request.pageSize, CATALOG_LIMITS.pageSize],
-    ['maxMinutes', request.maxMinutes, CATALOG_LIMITS.maxMinutes],
-  ] as const) {
-    if (field === 'maxMinutes' && value === null) continue;
-    if (value === null || !Number.isSafeInteger(value) || value < 1 || value > max) {
-      invalid(field, `Укажите целое число от 1 до ${max}.`);
-    }
-  }
-  if (request.mode !== 'all' && request.mode !== 'any') invalid('mode', 'Неизвестный режим продуктов.');
-  if (!['default', 'fastest', 'newest'].includes(request.sort)) invalid('sort', 'Неизвестная сортировка.');
-  for (const field of ['include', 'exclude'] as const) {
-    if (request[field].length > CATALOG_LIMITS.products) invalid(field, 'Выбрано слишком много продуктов.');
-    for (const value of request[field]) {
-      if (!PRODUCT_ID_PATTERN.test(value)) invalid(field, 'Ожидается UUID продукта, не название.');
-    }
-  }
-  if (details.length) throw new CatalogParameterError(details);
-  return { ...request, q, category, ...normalizeProductSelection(
-    request.include.map((id) => id.toLowerCase()), request.exclude.map((id) => id.toLowerCase()),
-  ) };
-}
-
-export function toCatalogApiParams(input: CatalogRequest): URLSearchParams {
-  const request = normalizeCatalogRequest(input);
-  const params = new URLSearchParams();
-  if (request.q) params.set('q', request.q);
-  if (request.maxMinutes !== null) params.set('maxMinutes', String(request.maxMinutes));
-  if (request.category) params.set('category', request.category);
-  request.include.forEach((id) => params.append('include', id));
-  request.exclude.forEach((id) => params.append('exclude', id));
-  params.set('mode', request.mode);
-  params.set('sort', request.sort);
-  params.set('page', String(request.page));
-  params.set('pageSize', String(request.pageSize));
-  if (new TextEncoder().encode(params.toString()).length > CATALOG_LIMITS.queryBytes) {
-    throw new CatalogParameterError([{ field: 'query', code: 'QUERY_TOO_LONG', message: 'Слишком длинный запрос.' }]);
-  }
-  return params;
-}
+const UI_PARAMS = [...CATALOG_API_PARAMS, 'catalogVersion'];
 
 export interface CatalogUrlIssue {
   field: string;

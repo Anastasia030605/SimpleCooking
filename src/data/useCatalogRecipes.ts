@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CatalogRequest, CatalogResponse } from '../domain/catalog';
-import { toCatalogApiParams } from '../features/recipes/catalog-api-query';
+import { toCatalogApiParams } from '../domain/catalog-query';
 import { catalogApi, CatalogApiError } from './catalogApi';
 import type { CatalogApi } from './catalogApi';
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogRequest } from '../../domain/catalog';
 import type { Product } from '../../domain/recipe';
+import { readCatalogApiParams } from '../../domain/catalog-query';
+import { getRecipeCatalogHref, getRecipeHref } from './catalog-query';
 import { CatalogParameterError, readCatalogApiUrl, toCatalogApiParams, updateCatalogRequest, writeCatalogApiUrl } from './catalog-api-query';
 
 const tomato = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -15,6 +17,24 @@ const defaults: CatalogRequest = {
 };
 
 describe('URL серверного каталога', () => {
+  it('проводит старую ссылку через API-контракт и сохраняет канонический URL при возврате из рецепта', () => {
+    const original = new URLSearchParams([
+      ['q', 'Суп + сыр & 10%'], ['include', 'Томаты'], ['exclude', 'Огурцы'], ['maxMinutes', '30'],
+      ['category', 'Супы'], ['mode', 'any'], ['sort', 'newest'], ['page', '2'], ['pageSize', '24'], ['source', 'shared'],
+    ]);
+    const migrated = readCatalogApiUrl(original, products);
+    expect(migrated.status).toBe('ready');
+    if (migrated.status !== 'ready') throw new Error('Ссылка должна однозначно разрешаться.');
+    const fromApi = readCatalogApiParams(toCatalogApiParams(migrated.request));
+    const canonical = writeCatalogApiUrl(fromApi, original);
+    expect(canonical.getAll('include')).toEqual([tomato]);
+    expect(canonical.getAll('exclude')).toEqual([cucumber]);
+    expect(canonical.get('catalogVersion')).toBe('2');
+    expect(canonical.get('source')).toBe('shared');
+    const card = new URL(getRecipeHref('суп / сыр', `?${canonical}`), 'https://example.test');
+    expect(getRecipeCatalogHref(card.search)).toBe(`/recipes?${canonical}`);
+    expect(readCatalogApiUrl(canonical, products)).toEqual({ status: 'ready', request: fromApi, migrated: false });
+  });
   it('сохраняет параметры, повторяющиеся ID, кириллицу и страницу при круговом преобразовании', () => {
     const request = { ...defaults, q: 'Суп + сыр & 10% #1', category: 'первые блюда', maxMinutes: 45,
       include: [tomato, cucumber], sort: 'fastest' as const, mode: 'any' as const, page: 3, pageSize: 20 };

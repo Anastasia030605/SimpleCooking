@@ -1,6 +1,6 @@
 import { CATALOG_LIMITS, PRODUCT_ID_PATTERN } from '../domain/catalog';
 import type { ApiErrorDetail, CatalogRequest, CatalogResponse, ProductsResponse, RecipeCardDto } from '../domain/catalog';
-import { normalizeCatalogRequest, toCatalogApiParams } from '../features/recipes/catalog-api-query';
+import { normalizeCatalogRequest, toCatalogApiParams } from '../domain/catalog-query';
 
 export class CatalogApiError extends Error {
   constructor(

@@ -1,7 +1,8 @@
 import { getTotalTimeMinutes } from '../../domain/recipe';
 import type { Product, Recipe } from '../../domain/recipe';
-import { normalizeProductSelection } from '../../domain/catalog';
+import { normalizeCategoryName, normalizeProductSelection } from '../../domain/catalog';
 import type { CatalogSort, IngredientMode } from '../../domain/catalog';
+export { normalizeCategoryName } from '../../domain/catalog';
 
 export interface IngredientFilters {
   included: string[];
@@ -36,10 +37,6 @@ function cleanIngredientName(name: string): string {
 
 export function normalizeIngredientName(name: string): string {
   return cleanIngredientName(name).toLocaleLowerCase('ru');
-}
-
-export function normalizeCategoryName(name: string): string {
-  return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ru');
 }
 
 export function getCategoryOptions(recipes: readonly Recipe[], selectedCategory = ''): { value: string; label: string }[] {

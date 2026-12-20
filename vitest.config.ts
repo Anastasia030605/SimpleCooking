@@ -3,8 +3,12 @@ import viteConfig from './vite.config';
 
 export default mergeConfig(viteConfig, defineConfig({
   test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/setupTests.ts'],
     clearMocks: true,
+    projects: [
+      { extends: true, test: { name: 'client', environment: 'jsdom',
+        include: ['src/**/*.test.{ts,tsx}'], setupFiles: ['./src/setupTests.ts'] } },
+      { extends: true, test: { name: 'server', environment: 'node',
+        include: ['server/**/*.test.ts'], setupFiles: [] } },
+    ],
   },
 }));

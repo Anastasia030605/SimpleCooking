@@ -5,10 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev:server": "tsx watch server/main.ts",
+    "dev:server:demo": "tsx watch server/main.ts --demo",
+    "build": "tsc -b && vite build && vite build --config vite.server.config.ts",
+    "build:server": "tsc -b && vite build --config vite.server.config.ts",
+    "start:server": "node dist-server/main.js",
+    "start:server:demo": "node dist-server/main.js --demo",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty false",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:server": "vitest run --project server"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -19,10 +25,12 @@
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
+    "@types/node": "^22.20.8",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.4.1",
     "jsdom": "^26.1.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
     "vitest": "^4.1.12"

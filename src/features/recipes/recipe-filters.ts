@@ -20,7 +20,7 @@ export type RecipeSort = CatalogSort;
 
 /** Для серверного каталога передаётся полный /api/products, не ингредиенты страницы. */
 export function getProductOptions(products: readonly Product[]): IngredientOption[] {
-  return products.map(({ id, name, aliases }) => ({ value: id, label: name, aliases }))
+  return products.map(({ id, name, aliases }) => ({ value: id.toLowerCase(), label: name, aliases }))
     .sort((a, b) => a.label.localeCompare(b.label, 'ru') || a.value.localeCompare(b.value));
 }
 

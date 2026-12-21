@@ -8,6 +8,9 @@ const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const options = getProductOptions([{ id, name: 'Сладкий перец', aliases: ['Болгарский перец'] }]);
 
 describe('Поиск продуктов независимо от ID', () => {
+  it('согласует регистр ID справочника с нормализованными ID из URL', () => {
+    expect(getProductOptions([{ id: id.toUpperCase(), name: 'Перец', aliases: [] }])[0].value).toBe(id);
+  });
   it.each([' СЛАДКИЙ   пе ', 'болгарский'])('находит продукт по названию или синониму «%s», передавая в выбор ID', async (search) => {
     const onToggle = vi.fn();
     render(<IngredientPicker options={options} filters={{ included: [], excluded: [], mode: 'all' }} search={search}

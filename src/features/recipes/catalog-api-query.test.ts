@@ -17,6 +17,13 @@ const defaults: CatalogRequest = {
 };
 
 describe('URL серверного каталога', () => {
+  it('сохраняет незавершённое слово и пробел в UI, обрезая края только для API', () => {
+    const request = { ...defaults, q: 'суп ' };
+    const params = writeCatalogApiUrl(request);
+    expect(params.get('q')).toBe('суп ');
+    expect(toCatalogApiParams(request).get('q')).toBe('суп');
+    expect(readCatalogApiUrl(params)).toMatchObject({ status: 'ready', request: { q: 'суп' } });
+  });
   it('проводит старую ссылку через API-контракт и сохраняет канонический URL при возврате из рецепта', () => {
     const original = new URLSearchParams([
       ['q', 'Суп + сыр & 10%'], ['include', 'Томаты'], ['exclude', 'Огурцы'], ['maxMinutes', '30'],

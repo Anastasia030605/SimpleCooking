@@ -25,7 +25,7 @@ function readPage(value: string | null, fallback: number, max: number): number {
   return Number.isSafeInteger(number) && number > 0 && number <= max ? number : fallback;
 }
 
-/** Не подключён к локальному экрану: результат ready предназначен только для серверного API. */
+/** Результат ready предназначен для ServerCatalogPage, не локального фильтра названий. */
 export function readCatalogApiUrl(params: URLSearchParams, products?: readonly Product[]): CatalogUrlResult {
   const issues: CatalogUrlIssue[] = [];
   for (const field of UI_PARAMS.filter((key) => key !== 'include' && key !== 'exclude')) {
@@ -93,6 +93,9 @@ export function writeCatalogApiUrl(request: CatalogRequest, current = new URLSea
     params.append(key, value);
   });
   if (encoded.has('include') || encoded.has('exclude')) params.set('catalogVersion', '2');
+  // Во время ввода сохраняем пробелы, иначе невозможно набрать второе слово.
+  // В API q по-прежнему отправляется с обрезанными краями.
+  if (request.q) params.set('q', request.q);
   return params;
 }
 

@@ -10,7 +10,7 @@ type CatalogState =
   | { status: 'error'; response: null; error: CatalogApiError };
 const loading: CatalogState = { status: 'loading', response: null, error: null };
 
-/** Будущее подключение каталога. Не заменяет общий локальный useRecipes. null блокирует запрос. */
+/** Источник ServerCatalogPage. Не заменяет общий локальный useRecipes. null блокирует запрос. */
 export function useCatalogRecipes(request: CatalogRequest | null, api: CatalogApi = catalogApi) {
   const key = request === null ? null : toCatalogApiParams(request).toString();
   // Зависимость от содержимого параметров, а не от нового объекта на каждом рендере.

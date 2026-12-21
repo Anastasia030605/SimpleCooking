@@ -12,7 +12,7 @@ it('меняет размер с клавиатуры, сохраняет тем
   await user.keyboard('{ArrowRight}');
   expect(document.documentElement).toHaveAttribute('data-text-size', 'large');
   await user.click(screen.getByRole('radio', { name: 'Очень крупный' }));
-  await user.click(screen.getByRole('checkbox', { name: 'Высокий контраст' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Тёмная тема' }));
   expect(document.documentElement).toHaveAttribute('data-text-size', 'extraLarge');
   expect(document.documentElement).toHaveAttribute('data-contrast', 'high');
   view.unmount();
@@ -31,7 +31,7 @@ it('применяет выбор даже при ошибке записи и �
   await user.click(screen.getByText('Настройки отображения', { exact: true }));
   const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
   try {
-    await user.click(screen.getByRole('checkbox', { name: 'Высокий контраст' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Тёмная тема' }));
     expect(document.documentElement).toHaveAttribute('data-contrast', 'high');
     expect(screen.getByRole('status')).toHaveTextContent('Сохранение в браузере недоступно');
   } finally { spy.mockRestore(); }

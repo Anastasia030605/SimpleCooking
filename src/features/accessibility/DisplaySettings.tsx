@@ -55,7 +55,7 @@ export function DisplaySettings() {
       </fieldset>
       <label className="display-settings__option">
         <input type="checkbox" checked={settings.highContrast} onChange={event => update({ ...settings, highContrast: event.target.checked })} />
-        Высокий контраст
+        Тёмная тема
       </label>
       <Button type="button" variant="secondary" onClick={() => update(defaults)}>Сбросить настройки отображения</Button>
       {message && <p role="status" className="display-settings__status">{message}</p>}

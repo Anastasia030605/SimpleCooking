@@ -59,7 +59,24 @@ function RecipeDetails({ recipe }: { recipe: Recipe }) {
       <Link className="back-link" to={getRecipeCatalogHref(location.search)}>← Вернуться в каталог</Link>
       <header className="page-intro recipe-page__intro">
         <p className="eyebrow">{recipe.category}</p>
-        <h1>{recipe.title}</h1>
+        <div className="recipe-page__title-row">
+          <h1>{recipe.title}</h1>
+          <Button
+            type="button"
+            variant="secondary"
+            className="recipe-page__favorite"
+            aria-label={selected ? 'Удалить из избранного' : 'Добавить в избранное'}
+            title={selected ? 'Удалить из избранного' : 'Добавить в избранное'}
+            aria-pressed={selected}
+            disabled={favorites.status !== 'ready'}
+            onClick={toggleRecipeFavorite}
+          >
+            <svg viewBox="0 0 24 24" fill={selected ? 'currentColor' : 'none'} stroke="currentColor"
+              strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z" />
+            </svg>
+          </Button>
+        </div>
         {recipe.description && <p>{recipe.description}</p>}
       </header>
 
@@ -72,15 +89,6 @@ function RecipeDetails({ recipe }: { recipe: Recipe }) {
       </dl>
 
       <div className="recipe-page__actions">
-        <Button
-          type="button"
-          variant={selected ? 'primary' : 'secondary'}
-          aria-pressed={selected}
-          disabled={favorites.status !== 'ready'}
-          onClick={toggleRecipeFavorite}
-        >
-          {selected ? 'Удалить из избранного' : 'Добавить в избранное'}
-        </Button>
         <Link className="back-link" to="/favorites">Открыть избранное</Link>
         {recipe.authorId === TEST_USER.id && (
           <Button

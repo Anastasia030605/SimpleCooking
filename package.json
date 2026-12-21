@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty false",
     "test": "vitest run",
+    "test:catalog-flow": "vitest run src/integration/catalog-http.test.tsx",
     "test:server": "vitest run --project server"
   },
   "dependencies": {

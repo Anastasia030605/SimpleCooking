@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { CatalogApiError } from '../data/catalogApi';
+import { CatalogApiError, createCatalogApi } from '../data/catalogApi';
 import type { CatalogApi } from '../data/catalogApi';
 import type { CatalogRequest, CatalogResponse, ProductsResponse } from '../domain/catalog';
 import { RECIPES_STORAGE_KEY } from '../data/recipeStore';
@@ -287,5 +287,159 @@ describe('Серверный React-каталог (основной маршру
     await user.click(screen.getByRole('button', { name: 'Вперёд в истории' }));
     expect(screen.getByLabelText('Тип блюда')).toHaveValue('салаты');
     expect(screen.getByLabelText('Название блюда')).toHaveValue('суп с сыром');
+  });
+});
+
+describe('Постраничная серверная выдача', () => {
+  it('отклоняет ответ с повторными ID, показывает ошибку и повторяет запрос без дублирующихся карточек', async () => {
+    let items = [card, card];
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async (input) => new Response(JSON.stringify(
+      String(input).startsWith('/api/products') ? products : { ...response, total: 2, pageSize: 2, items },
+    ), { headers: { 'Content-Type': 'application/json' } }));
+    const user = userEvent.setup(); mount(createCatalogApi(fetcher), ['/recipes?pageSize=2']);
+    await screen.findByText('Ответ сервера не соответствует формату каталога.');
+    expect(screen.queryAllByRole('article')).toHaveLength(0);
+    items = [card, { ...card, id: 'another', title: 'Другой рецепт' }];
+    await user.click(screen.getByRole('button', { name: 'Повторить' }));
+    await screen.findByText('Найдено: 2');
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    expect(screen.getAllByRole('link', { name: /Серверный салат/ })).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'Рецепты' })).toHaveFocus();
+  });
+
+  function pagedApi() {
+    const api = makeApi();
+    api.getRecipes.mockImplementation(async (query) => ({ ...response, total: 3,
+      page: query.page, pageSize: query.pageSize,
+      items: Array.from({ length: 3 }, (_, index) => ({ ...card, id: `page-card-${index + 1}`, title: `Рецепт ${index + 1}` }))
+        .slice((query.page - 1) * query.pageSize, query.page * query.pageSize),
+    }));
+    return api;
+  }
+  const next = () => screen.getByRole('button', { name: 'Следующая страница' });
+  const previous = () => screen.getByRole('button', { name: 'Предыдущая страница' });
+
+  it('заменяет карточки, показывает границы и диапазон; переход доступен с клавиатуры', async () => {
+    const api = pagedApi(); const user = userEvent.setup(); mount(api, ['/recipes?pageSize=1']);
+    await screen.findByText('Рецепт 1');
+    expect(previous()).toBeDisabled(); expect(next()).toBeEnabled();
+    const count = screen.getByText('Найдено: 3');
+    expect(count).toHaveAttribute('role', 'status'); expect(count).toHaveAttribute('aria-atomic', 'true');
+    screen.getByRole('link', { name: /Рецепт 1/ }).focus();
+    await user.tab(); expect(next()).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await screen.findByText('Рецепт 2');
+    expect(screen.getByRole('heading', { name: 'Рецепты' })).toHaveFocus();
+    expect(screen.queryByText('Рецепт 1')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByText('Страница 2 из 3 · Рецепты 2–2 из 3')).toHaveAttribute('role', 'status');
+    await user.click(next()); await screen.findByText('Рецепт 3');
+    expect(next()).toBeDisabled(); expect(previous()).toBeEnabled();
+    await user.click(previous()); await screen.findByText('Рецепт 2');
+    expect(api.getProducts).toHaveBeenCalledTimes(1);
+  });
+
+  it('сохраняет условия и размер страницы, восстанавливает историю, перезагрузку и возврат с карточки', async () => {
+    const api = pagedApi(); const user = userEvent.setup();
+    const query = new URLSearchParams({ q: 'салат с сыром', category: 'салаты', maxMinutes: '30',
+      include: tomato, exclude: salt, mode: 'any', sort: 'newest', catalogVersion: '2', pageSize: '1', source: 'shared' });
+    const view = mount(api, [`/recipes?${query}`]); await screen.findByText('Рецепт 1');
+    await user.click(next()); await screen.findByText('Рецепт 2');
+    expect(location().action).toBe('PUSH');
+    query.forEach((value, key) => expect(params().get(key)).toBe(value));
+    expect(params().get('page')).toBe('2');
+    const saved = location().search;
+    await user.click(screen.getByRole('button', { name: 'Назад в истории' })); await screen.findByText('Рецепт 1');
+    await user.click(screen.getByRole('button', { name: 'Вперёд в истории' })); await screen.findByText('Рецепт 2');
+    view.unmount(); mount(api, [`/recipes${saved}`]); await screen.findByText('Рецепт 2');
+    await user.click(screen.getByRole('link', { name: /Рецепт 2/ }));
+    await user.click(screen.getByRole('link', { name: 'Вернуться в каталог' })); await screen.findByText('Рецепт 2');
+    expect(location().search).toBe(saved);
+    expect(lastRequest(api)).toMatchObject({ page: 2, pageSize: 1, include: [tomato], exclude: [salt], mode: 'any', sort: 'newest' });
+  });
+
+  it.each(['название', 'время', 'категория', 'сортировка', 'включение', 'исключение', 'режим'])('сбрасывает страницу при изменении: %s', async (field) => {
+    const api = pagedApi(); const user = userEvent.setup(); mount(api, [`/recipes?page=2&pageSize=1&catalogVersion=2&include=${tomato}`]);
+    await screen.findByText('Рецепт 2');
+    await screen.findByRole('button', { name: 'Содержит: Помидор' });
+    if (field === 'название') await user.type(screen.getByLabelText('Название блюда'), 'суп');
+    if (field === 'время') await user.type(screen.getByLabelText('Максимальное время, минут'), '30');
+    if (field === 'категория') await user.selectOptions(screen.getByLabelText('Тип блюда'), 'супы');
+    if (field === 'сортировка') await user.selectOptions(screen.getByLabelText('Сортировка'), 'newest');
+    if (field === 'включение') await user.click(screen.getByRole('button', { name: 'Содержит: Помидор' }));
+    if (field === 'исключение') await user.click(screen.getByRole('button', { name: 'Не содержит: Соль' }));
+    if (field === 'режим') await user.click(screen.getByRole('radio', { name: 'Хотя бы один' }));
+    await screen.findByText('Рецепт 1');
+    expect(params().has('page')).toBe(false); expect(params().get('pageSize')).toBe('1');
+    expect(lastRequest(api).page).toBe(1);
+  });
+
+  it('корректирует страницу за концом выдачи через replace, сохраняя остальные условия', async () => {
+    const api = pagedApi(); const user = userEvent.setup();
+    mount(api, ['/prior', '/recipes?page=9&pageSize=1&maxMinutes=30&source=shared']);
+    await screen.findByText('Рецепт 3');
+    expect(api.getRecipes.mock.calls.map(([query]) => query.page)).toEqual([9, 3]);
+    expect(location().action).toBe('REPLACE');
+    expect(params().get('maxMinutes')).toBe('30'); expect(params().get('source')).toBe('shared');
+    expect(screen.queryByText('Рецепты не найдены')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Назад в истории' }));
+    expect(screen.getByText('Предыдущая страница')).toBeInTheDocument();
+  });
+
+  it('при полном удалении выдачи переходит на первую страницу и показывает ноль без цикла запросов', async () => {
+    const api = makeApi();
+    api.getRecipes.mockImplementation(async (query) => ({ ...response, page: query.page, pageSize: query.pageSize, total: 0, items: [] }));
+    mount(api, ['/recipes?page=8&pageSize=1']);
+    await screen.findByText('Найдено: 0');
+    expect(screen.getByText('Рецепты не найдены')).toBeInTheDocument();
+    expect(api.getRecipes.mock.calls.map(([query]) => query.page)).toEqual([8, 1]);
+    expect(params().has('page')).toBe(false);
+    expect(previous()).toBeDisabled(); expect(next()).toBeDisabled();
+  });
+
+  it('обновляет изменённую карточку с тем же ID, затем корректирует страницу после удаления', async () => {
+    const api = pagedApi(); const user = userEvent.setup(); mount(api, ['/recipes?page=3&pageSize=1']);
+    await screen.findByText('Рецепт 3');
+    const refresh = deferred<CatalogResponse>(); api.getRecipes.mockReturnValueOnce(refresh.promise);
+    await user.click(screen.getByRole('button', { name: 'Обновить выдачу' }));
+    expect(screen.queryByText('Рецепт 3')).not.toBeInTheDocument();
+    expect(next()).toBeDisabled(); expect(previous()).toBeDisabled();
+    expect(screen.getByRole('region', { name: 'Рецепты' })).toHaveAttribute('aria-busy', 'true');
+    await act(async () => refresh.resolve({ ...response, total: 3, page: 3, pageSize: 1,
+      items: [{ ...card, id: 'page-card-3', title: 'Изменённый рецепт', cookTimeMinutes: 45 }] }));
+    await screen.findByText('Изменённый рецепт');
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByText('50 мин')).toBeInTheDocument();
+    api.getRecipes.mockImplementation(async (query) => ({ ...response, page: query.page, pageSize: query.pageSize,
+      items: query.page === 1 ? [card] : [], total: 1 }));
+    await user.click(screen.getByRole('button', { name: 'Обновить выдачу' }));
+    await ready();
+    expect(params().has('page')).toBe(false);
+    expect(screen.queryByText('Изменённый рецепт')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'Рецепты' })).toHaveFocus();
+  });
+
+  it('повторяет ошибку текущей страницы, не возвращаясь к первой', async () => {
+    const api = pagedApi(); const user = userEvent.setup(); mount(api, ['/recipes?pageSize=1']);
+    await screen.findByText('Рецепт 1');
+    api.getRecipes.mockRejectedValueOnce(new CatalogApiError('NETWORK_ERROR', 'Сеть недоступна'));
+    await user.click(next()); await screen.findByText('Сеть недоступна');
+    expect(params().get('page')).toBe('2'); expect(screen.queryByText('Рецепт 1')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Повторить' })); await screen.findByText('Рецепт 2');
+    expect(lastRequest(api).page).toBe(2);
+  });
+
+  it('поздний пустой ответ предыдущей страницы не корректирует новый URL', async () => {
+    const api = pagedApi(); const user = userEvent.setup(); mount(api, ['/recipes?pageSize=1']);
+    await screen.findByText('Рецепт 1');
+    const pending = deferred<CatalogResponse>(); api.getRecipes.mockReturnValueOnce(pending.promise);
+    await user.click(next());
+    await user.type(screen.getByLabelText('Название блюда'), 'новый'); await screen.findByText('Рецепт 1');
+    const calls = api.getRecipes.mock.calls.length;
+    await act(async () => pending.resolve({ ...response, page: 2, pageSize: 1, total: 0, items: [] }));
+    expect(params().get('q')).toBe('новый'); expect(params().has('page')).toBe(false);
+    expect(screen.getByText('Найдено: 3')).toBeInTheDocument();
+    expect(api.getRecipes).toHaveBeenCalledTimes(calls);
   });
 });

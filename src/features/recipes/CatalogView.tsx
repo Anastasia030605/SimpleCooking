@@ -33,12 +33,13 @@ interface CatalogViewProps {
   showCreateLink?: boolean;
   searchLimit?: number;
   minutesLimit?: number;
+  pagination?: ReactNode;
 }
 
 /** Общая разметка существующего каталога; получение данных остаётся в отдельных контроллерах. */
 export function CatalogView({ query, updateQuery, inputs, hasQuery, categoryOptions, ingredientOptions,
   productsStatus, productsError, retryProducts, status, recipes, total, error, retry, catalogSearch,
-  filtersDisabled = false, filterNotice, resultNotice, notice, showCreateLink = true, searchLimit, minutesLimit }: CatalogViewProps) {
+  filtersDisabled = false, filterNotice, resultNotice, notice, showCreateLink = true, searchLimit, minutesLimit, pagination }: CatalogViewProps) {
   const { search, category, sort, ingredients } = query;
   const { maxMinutes, minutesError, ingredientSearch, setIngredientSearch, changeMaxMinutes, resetFilters } = inputs;
   const hasFilters = hasQuery || maxMinutes !== '' || ingredientSearch !== '';
@@ -86,8 +87,8 @@ export function CatalogView({ query, updateQuery, inputs, hasQuery, categoryOpti
         </aside>
         <section className="catalog-results" aria-labelledby="results-title" aria-busy={status === 'loading'}>
           <div className="catalog-results__heading">
-            <h2 id="results-title">Рецепты</h2>
-            {status === 'ready' && !minutesError && <p className="result-count" role="status">Найдено: {total}</p>}
+            <h2 id="results-title" tabIndex={-1}>Рецепты</h2>
+            <p className="result-count" role="status" aria-atomic="true">{status === 'ready' && !minutesError ? `Найдено: ${total}` : ''}</p>
           </div>
           <Select className="catalog-results__sort" label="Сортировка" name="sort" value={sort} disabled={filtersDisabled}
             onChange={(event) => updateQuery({ sort: event.target.value as RecipeSort })}
@@ -110,6 +111,7 @@ export function CatalogView({ query, updateQuery, inputs, hasQuery, categoryOpti
           {status === 'ready' && !minutesError && recipes.length > 0 && <div className="recipe-grid">
             {recipes.map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} catalogSearch={catalogSearch} />)}
           </div>}
+          {!minutesError && pagination}
         </section>
       </div>
       {showCreateLink && <div className="catalog-footer">

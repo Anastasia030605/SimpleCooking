@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Product } from '../../domain/recipe';
 import type { CatalogRequest } from '../../domain/catalog';
@@ -52,6 +52,16 @@ export function useServerCatalogQuery(products?: readonly Product[]) {
     setParams((current) => writeCatalogApiUrl(readCatalogApiParams(new URLSearchParams()), current));
   }
 
+  const setPage = useCallback((page: number, replace = false): void => {
+    setParams((current) => {
+      // Автокоррекция старого ответа не должна менять уже выбранные пользователем условия.
+      if (current.toString() !== source) return current;
+      const ready = readCatalogApiUrl(current, products);
+      if (ready.status !== 'ready') return current;
+      return writeCatalogApiUrl({ ...updateCatalogRequest(ready.request, { page }), q: current.get('q') ?? '' }, current);
+    }, { replace });
+  }, [products, source, setParams]);
+
   function removeIssue(issue: CatalogUrlIssue): void {
     if (issue.reason === 'unsupported-version' || issue.reason === 'products-required') return;
     setMigrated(false);
@@ -67,6 +77,6 @@ export function useServerCatalogQuery(products?: readonly Product[]) {
     });
     requestAnimationFrame(() => document.getElementById('filters-title')?.focus());
   }
-  return { query, request, resolution, updateQuery, resetQuery, removeIssue, migrated,
+  return { query, request, resolution, updateQuery, resetQuery, setPage, removeIssue, migrated,
     hasQuery: [...CATALOG_API_PARAMS, 'catalogVersion'].some((key) => params.has(key)) };
 }

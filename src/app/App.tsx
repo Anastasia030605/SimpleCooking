@@ -1,3 +1,5 @@
+import { AuthProvider } from '../features/auth/AuthProvider';
+import { AuthPage } from '../features/auth/AuthPage';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { CatalogPage } from '../pages/CatalogPage';
 import { FavoritesPage } from '../pages/FavoritesPage';
@@ -53,6 +55,8 @@ export function App() {
           <Route path="/recipes" element={<CatalogPage />} />
           <Route path="/recipes/new" element={<CreateRecipePage />} />
           <Route path="/recipes/:id" element={<RecipePage />} />
+          <Route path="/login" element={<AuthProvider><AuthPage key="login" /></AuthProvider>} />
+          <Route path="/register" element={<AuthProvider><AuthPage key="register" register /></AuthProvider>} />
           <Route path="/profile" element={<MyRecipesPage />} />
           <Route path="/favorites" element={<FavoritesPage />} />
           <Route path="*" element={<Navigate to="/recipes" replace />} />

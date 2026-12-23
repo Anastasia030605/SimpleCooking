@@ -1,0 +1,49 @@
+import { isIP } from 'node:net';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Pool } from 'pg';
+import { createAuth } from './auth/service';
+import { CatalogHttpError } from './catalog/service';
+import { checkMutation, json, method, readJson } from './http-body';
+
+export interface ApplicationOptions { origin: string; secureCookies?: boolean; trustedProxyLoopback?: boolean }
+export type ApplicationHandler = (request: IncomingMessage, response: ServerResponse, url: URL) => Promise<boolean>;
+
+export function createApplication(pool: Pool | undefined, options: ApplicationOptions): ApplicationHandler {
+  const origin = new URL(options.origin);
+  if (!['http:', 'https:'].includes(origin.protocol) || origin.origin !== options.origin) throw new Error('APP_ORIGIN must be an origin.');
+  const auth = createAuth(pool, options.secureCookies ?? false);
+  const attempts = new Map<string, { count: number; expires: number }>();
+  function limit(request: IncomingMessage) {
+    const now = Date.now();
+    for (const [key, value] of attempts) if (value.expires <= now) attempts.delete(key);
+    const remote = request.socket.remoteAddress ?? 'unknown';
+    const loopback = remote === '::1' || remote.startsWith('127.') || remote.startsWith('::ffff:127.');
+    const supplied = request.headers['x-real-ip'];
+    const key = options.trustedProxyLoopback && loopback && typeof supplied === 'string' && isIP(supplied)
+      ? supplied : remote;
+    const entry = attempts.get(key) ?? { count: 0, expires: now + 15 * 60_000 };
+    entry.count++;
+    if (attempts.size >= 5000 && !attempts.has(key)) throw new CatalogHttpError(429, 'TOO_MANY_REQUESTS', 'Попробуйте позже.');
+    attempts.set(key, entry);
+    if (entry.count > 30) throw new CatalogHttpError(429, 'TOO_MANY_REQUESTS', 'Слишком много попыток. Попробуйте позже.');
+  }
+  return async (request, response, url) => {
+    const path = url.pathname;
+    if (path === '/api/auth/me') {
+      method(request, response, ['GET', 'HEAD']);
+      json(response, 200, { user: await auth.current(request) }); return true;
+    }
+    if (['/api/auth/register', '/api/auth/login', '/api/auth/logout'].includes(path)) {
+      method(request, response, ['POST']); checkMutation(request, options.origin);
+      if (path === '/api/auth/logout') {
+        await auth.logout(request, response); json(response, 204); return true;
+      }
+      limit(request);
+      const body = await readJson(request);
+      const user = path === '/api/auth/register'
+        ? await auth.register(request, response, body) : await auth.login(request, response, body);
+      json(response, path === '/api/auth/register' ? 201 : 200, { user }); return true;
+    }
+    return false;
+  };
+}

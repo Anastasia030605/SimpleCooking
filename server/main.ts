@@ -15,12 +15,15 @@ try {
   server.listen(config.port, config.host, () => {
     console.log(`Catalog API: http://${config.host}:${config.port}`);
     console.log(config.demo ? 'DEMO: фиксированные примеры, общей БД нет. Запись отключена.'
-      : 'Общий адаптер БД ещё не подключён: read-эндпоинты возвращают 503.');
+      : 'Каталог использует общую PostgreSQL; при недоступности БД API вернёт 503.');
   });
   const shutdown = () => {
     const force = setTimeout(() => server.closeAllConnections(), 5000);
     force.unref();
-    server.close(() => clearTimeout(force));
+    server.close(() => {
+      clearTimeout(force);
+      if ('close' in repository && typeof repository.close === 'function') void repository.close();
+    });
   };
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);

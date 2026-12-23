@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RECIPES_STORAGE_KEY } from '../data/recipeStore';
 import { seedRecipes } from '../data/seedRecipes';
 import { CatalogPage } from './CatalogPage';
-import { App } from '../app/App';
+import { LocalPrototypeApp as App } from '../testing/LocalPrototypeApp';
 
 function recipe(id: string, title: string, names: string[], total: number) {
   return { ...seedRecipes[0], id, title, prepTimeMinutes: 5, cookTimeMinutes: total - 5,
@@ -43,7 +43,7 @@ function expectReset() {
   expect(screen.queryByRole('group', { name: 'Не содержит' })).not.toBeInTheDocument();
 }
 
-describe('Фильтры ингредиентов в каталоге', () => {
+describe('Локальный прототип: Фильтры ингредиентов в каталоге', () => {
   it('переключает «все» / «хотя бы один», исключает продукты и сохраняет полный список', async () => {
     const user = userEvent.setup(); await renderCatalog();
     await user.click(action('Томаты'));
@@ -218,7 +218,7 @@ function renderApplication(entries: (string | { pathname: string; search: string
   </MemoryRouter>);
 }
 
-describe('Адрес, тип блюда и порядок рецептов', () => {
+describe('Локальный прототип: Адрес, тип блюда и порядок рецептов', () => {
   it('на этапе контракта продолжает открывать старые ссылки локально без запросов к серверу', async () => {
     const fetcher = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('API ещё не подключён'));
     try {

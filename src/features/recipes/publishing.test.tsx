@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { App } from '../../app/App';
+import { LocalPrototypeApp as App } from '../../testing/LocalPrototypeApp';
 import { FAVORITES_STORAGE_KEY } from '../../data/favoriteStore';
 import { getRecipes, RECIPES_STORAGE_KEY } from '../../data/recipeStore';
 import { TEST_USER } from '../../domain/recipe';
@@ -32,7 +32,7 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('Что нужно сделать *'), 'Варить до готовности.');
 }
 
-describe('Модель формы', () => {
+describe('Локальный прототип: Модель формы', () => {
   it('принимает десятичную запятую, необязательное описание и общий контракт команды', () => {
     const values = validValues();
     expect(validateRecipe(values)).toEqual({});
@@ -62,7 +62,7 @@ describe('Модель формы', () => {
   });
 });
 
-describe('Публикация в общем приложении', () => {
+describe('Локальный прототип: Публикация в общем приложении', () => {
   it('проводит полный сценарий от публикации до избранного после повторного открытия', async () => {
     const user = userEvent.setup();
     const view = renderApp();

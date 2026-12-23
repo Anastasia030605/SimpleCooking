@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { App } from '../../app/App';
+import { LocalPrototypeApp as App } from '../../testing/LocalPrototypeApp';
 import { FAVORITES_STORAGE_KEY } from '../../data/favoriteStore';
 import { getRecipes, RECIPES_STORAGE_KEY } from '../../data/recipeStore';
 import { seedRecipes } from '../../data/seedRecipes';
@@ -26,7 +26,7 @@ beforeEach(() => {
 
 afterEach(() => { vi.restoreAllMocks(); });
 
-describe('Удаление своего рецепта', () => {
+describe('Локальный прототип: Удаление своего рецепта', () => {
   it('запрашивает подтверждение с клавиатуры и сохраняет данные при отмене', async () => {
     const user = userEvent.setup();
     renderApp();

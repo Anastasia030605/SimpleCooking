@@ -1,4 +1,5 @@
 import { isIP } from 'node:net';
+import { createRecipeService } from './recipes/service';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Pool } from 'pg';
 import { createAuth } from './auth/service';
@@ -11,6 +12,7 @@ export type ApplicationHandler = (request: IncomingMessage, response: ServerResp
 export function createApplication(pool: Pool | undefined, options: ApplicationOptions): ApplicationHandler {
   const origin = new URL(options.origin);
   if (!['http:', 'https:'].includes(origin.protocol) || origin.origin !== options.origin) throw new Error('APP_ORIGIN must be an origin.');
+  const recipes = createRecipeService(pool);
   const auth = createAuth(pool, options.secureCookies ?? false);
   const attempts = new Map<string, { count: number; expires: number }>();
   function limit(request: IncomingMessage) {
@@ -43,6 +45,27 @@ export function createApplication(pool: Pool | undefined, options: ApplicationOp
       const user = path === '/api/auth/register'
         ? await auth.register(request, response, body) : await auth.login(request, response, body);
       json(response, path === '/api/auth/register' ? 201 : 200, { user }); return true;
+    }
+    if (path === '/api/recipes' && request.method === 'POST') {
+      checkMutation(request, options.origin);
+      const user = await auth.requireUser(request);
+      const recipe = await recipes.create(await readJson(request), user);
+      response.setHeader('Location', `/api/recipes/${recipe.id}`);
+      json(response, 201, { recipe }); return true;
+    }
+    const recipeMatch = /^\/api\/recipes\/([^/]+)$/.exec(path);
+    if (recipeMatch) {
+      method(request, response, ['GET', 'HEAD', 'PUT', 'DELETE']);
+      let id: string;
+      try { id = decodeURIComponent(recipeMatch[1]); }
+      catch { throw new CatalogHttpError(400, 'INVALID_ID', 'Некорректный адрес рецепта.'); }
+      if (request.method === 'GET' || request.method === 'HEAD') {
+        json(response, 200, { recipe: await recipes.get(id, await auth.current(request)) }); return true;
+      }
+      checkMutation(request, options.origin);
+      const user = await auth.requireUser(request);
+      if (request.method === 'DELETE') { await recipes.remove(id, user); json(response, 204); return true; }
+      json(response, 200, { recipe: await recipes.update(id, await readJson(request), user) }); return true;
     }
     return false;
   };

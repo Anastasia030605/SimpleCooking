@@ -13,11 +13,16 @@
     "start:server:demo": "node dist-server/main.js --demo",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty false",
-    "test": "vitest run",
-    "test:catalog-flow": "vitest run src/integration/catalog-http.test.tsx",
-    "test:server": "vitest run --project server"
+    "test": "tsx server/db/run-tests.ts",
+    "test:catalog-flow": "tsx server/db/run-tests.ts src/integration/catalog-http.test.tsx",
+    "test:server": "tsx server/db/run-tests.ts --project server",
+    "db:migrate": "tsx server/db/cli.ts",
+    "test:db": "tsx server/db/run-tests.ts --project server",
+    "test:all": "tsx server/db/run-tests.ts",
+    "db:seed-products": "tsx server/db/seed-cli.ts"
   },
   "dependencies": {
+    "pg": "^8.23.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.30.1"
@@ -27,9 +32,11 @@
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
     "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.4.1",
+    "embedded-postgres": "^17.12.0-beta.19",
     "jsdom": "^26.1.0",
     "tsx": "^4.23.16",
     "typescript": "^5.8.3",

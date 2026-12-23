@@ -49,7 +49,7 @@ function ReturnLinkFixture() {
   return <Link to={getRecipeCatalogHref(useLocation().search)}>Вернуться в каталог</Link>;
 }
 function mount(api: CatalogApi, entries = ['/recipes']) {
-  return render(<MemoryRouter initialEntries={entries} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+  return render(<MemoryRouter initialEntries={entries}>
     <Routes>
       <Route path="/recipes" element={<ServerCatalogPage api={api} />} />
       <Route path="/recipes/:id" element={<ReturnLinkFixture />} />

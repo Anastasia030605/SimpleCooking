@@ -37,7 +37,7 @@ test('открывает рецепт, пересчитывает ингреди
   render(
     <MemoryRouter
       initialEntries={[`/recipes/${recipe.id}`]}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+
     >
       <RecipePage />
     </MemoryRouter>,

@@ -18,7 +18,7 @@ function validValues() {
   };
 }
 function renderApp(route = '/recipes/new') {
-  return render(<MemoryRouter initialEntries={[route]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /></MemoryRouter>);
+  return render(<MemoryRouter initialEntries={[route]}><App /></MemoryRouter>);
 }
 async function fillForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('Название *', { exact: true }), 'Тестовая овсяная каша');

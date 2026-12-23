@@ -230,3 +230,17 @@ html[data-contrast="high"] .button:disabled { opacity: .75; }
 .display-settings__option input { flex-shrink: 0; width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
 .display-settings__panel > .button { justify-self: start; }
 .display-settings__status { margin: 0; line-height: 1.6; }
+
+/* Keep nested panels readable at 320px with 200% text: spacing need not double. */
+@media (max-width: 480px) {
+  html[data-text-size="extraLarge"] .container { width: calc(100% - 24px); }
+  html[data-text-size="extraLarge"] .display-settings__panel,
+  html[data-text-size="extraLarge"] .message-panel,
+  html[data-text-size="extraLarge"] .form-panel,
+  html[data-text-size="extraLarge"] .form-item,
+  html[data-text-size="extraLarge"] .form-notice,
+  html[data-text-size="extraLarge"] .recipe-page__section { padding: 12px; }
+  html[data-text-size="extraLarge"] .display-settings__sizes { padding: 8px; gap: 4px; }
+  html[data-text-size="extraLarge"] .display-settings__option { gap: 8px; }
+  html[data-text-size="extraLarge"] .display-settings summary { padding-inline: 8px; }
+}

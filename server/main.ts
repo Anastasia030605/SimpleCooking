@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { createDatabasePool } from './db/pool';
 import { createApplication } from './application';
 import { createCatalogServer } from './http';
@@ -19,6 +20,7 @@ try {
   if (process.env.TRUST_PROXY && !trustedProxyLoopback) throw new Error('Invalid TRUST_PROXY.');
   const repository = config.demo ? createFixtureCatalogRepository(createCatalogFixtures()) : createProductionCatalogRepository(database);
   const server = createCatalogServer({ repository,
+    clientDirectory: fileURLToPath(new URL('../dist', import.meta.url)),
     application: config.demo ? undefined : createApplication(database, { origin, secureCookies: process.env.NODE_ENV === 'production', trustedProxyLoopback }),
     onInternalError: () => console.error('Ошибка чтения каталога (INTERNAL_ERROR).'),
   });

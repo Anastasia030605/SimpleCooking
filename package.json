@@ -19,16 +19,19 @@
     "db:migrate": "node --env-file-if-exists=.env --import tsx server/db/cli.ts",
     "test:db": "tsx server/db/run-tests.ts --project server",
     "test:all": "tsx server/db/run-tests.ts",
-    "db:seed-products": "node --env-file-if-exists=.env --import tsx server/db/seed-cli.ts"
+    "db:seed-products": "node --env-file-if-exists=.env --import tsx server/db/seed-cli.ts",
+    "test:e2e": "tsx server/db/run-tests.ts --browser"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
     "pg": "^8.23.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.30.1"
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
@@ -38,10 +41,13 @@
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.4.1",
     "embedded-postgres": "^17.12.0-beta.19",
-    "jsdom": "^26.1.0",
+    "jsdom": "^29.1.1",
     "tsx": "^4.23.16",
     "typescript": "^5.8.3",
-    "vite": "^6.3.5",
+    "vite": "^6.4.6",
     "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": ">=22.21.1"
   }
 }

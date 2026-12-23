@@ -33,7 +33,7 @@ function LocationProbe() {
 }
 function mount(api: CatalogApi, href?: string) {
   if (href !== undefined) window.history.replaceState(null, '', href);
-  return render(<BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+  return render(<BrowserRouter>
     <Routes>
       <Route path="/recipes" element={<ServerCatalogPage api={api} />} />
       {/* Только проверка адреса перехода: серверной страницы рецепта в проекте пока нет. */}
@@ -199,6 +199,5 @@ describe('React → API-клиент → HTTP → демонстрационны
   });
 });
 
-// Должен быть заменён реальным сценарием после подключения общей БД, write API и страницы деталей.
-// Не заменять публикацию прямым добавлением fixture и не подставлять локальную RecipePage.
-it.todo('Общая БД: публикация через API участника 3 → поиск по времени/продуктам → серверная страница рецепта в другом браузере');
+// Full publication/search/read/favorite/reload flow now runs against PostgreSQL
+// and independent Chromium contexts in e2e/shared-flow.spec.ts.

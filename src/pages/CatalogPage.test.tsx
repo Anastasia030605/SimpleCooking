@@ -19,7 +19,7 @@ const recipes = [
   createdAt: ['2026-11-01T12:00:00Z', '2026-11-05T12:00:00Z', '2026-11-03T12:00:00Z'][index] }));
 beforeEach(() => { localStorage.setItem(RECIPES_STORAGE_KEY, JSON.stringify(recipes)); });
 async function renderCatalog() {
-  render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><CatalogPage /></MemoryRouter>);
+  render(<MemoryRouter><CatalogPage /></MemoryRouter>);
   await screen.findByRole('group', { name: 'Ингредиенты' });
 }
 function action(product: string | RegExp, condition = 'Содержит') {
@@ -213,7 +213,7 @@ function currentLocation(): { pathname: string; search: string; state: unknown }
 }
 
 function renderApplication(entries: (string | { pathname: string; search: string; state: unknown })[] = ['/recipes']) {
-  return render(<MemoryRouter initialEntries={entries} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+  return render(<MemoryRouter initialEntries={entries}>
     <App /><HistoryControls />
   </MemoryRouter>);
 }

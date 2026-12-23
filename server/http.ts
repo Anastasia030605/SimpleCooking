@@ -1,3 +1,4 @@
+import { serveClient } from './static';
 import type { ApplicationHandler } from './application';
 import { createServer } from 'node:http';
 import type { ServerResponse } from 'node:http';
@@ -10,6 +11,7 @@ import { CatalogHttpError, listProducts, searchCatalog } from './catalog/service
 
 interface ServerOptions {
   repository: CatalogRepository;
+  clientDirectory?: string;
   application?: ApplicationHandler;
   /** Только безопасные метаданные; исходное исключение БД может содержать секреты. */
   onInternalError?: (event: { code: 'INTERNAL_ERROR'; path: string }) => void;
@@ -46,7 +48,7 @@ function errorResponse(error: unknown): { status: number; body: ApiErrorResponse
 }
 
 /** Самостоятельный HTTP-сервер или основа для подключения обработчиков к общему серверу. */
-export function createCatalogServer({ repository, application, onInternalError }: ServerOptions) {
+export function createCatalogServer({ repository, application, clientDirectory, onInternalError }: ServerOptions) {
   return createServer({ maxHeaderSize: 32 * 1024, requestTimeout: 15_000, headersTimeout: 10_000 }, async (request, response) => {
     const controller = new AbortController();
     const abort = () => { if (!response.writableFinished) controller.abort(); };
@@ -62,6 +64,7 @@ export function createCatalogServer({ repository, application, onInternalError }
       // Фиксированный origin: Host и Forwarded не используются для маршрутизации.
       const url = new URL(target, 'http://localhost');
       path = url.pathname;
+      if (clientDirectory && await serveClient(request, response, path, clientDirectory)) return;
       if (application && await application(request, response, url)) return;
       if (path !== '/api/recipes' && path !== '/api/products') {
         throw new CatalogHttpError(404, 'NOT_FOUND', 'Эндпоинт не найден.');

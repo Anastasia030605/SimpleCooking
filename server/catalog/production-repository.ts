@@ -20,9 +20,10 @@ export function mapCard(row: Record<string, unknown>): RecipeCardDto {
 }
 
 /** Every public read uses the shared database. No in-memory recipe filtering. */
-export function createProductionCatalogRepository(database?: Pool): CatalogRepository & { close(): Promise<void> } {
-  let pool = database;
-  if (!pool) {
+export function createProductionCatalogRepository(database?: Pool | null): CatalogRepository & { close(): Promise<void> } {
+  let pool = database ?? undefined;
+  // null explicitly disables the database (isolated tests); undefined uses application configuration.
+  if (database === undefined) {
     try { pool = createDatabasePool(); } catch { /* Missing configuration yields the existing safe 503 contract. */ }
   }
   async function read<T>(operation: (client: PoolClient) => Promise<T>, signal?: AbortSignal): Promise<T> {

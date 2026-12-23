@@ -7,8 +7,10 @@ import { spawn } from 'node:child_process';
 import EmbeddedPostgres from 'embedded-postgres';
 
 const args = process.argv.slice(2);
+const browser = args[0] === '--browser';
+if (browser) args.shift();
 async function test(environment: NodeJS.ProcessEnv) {
-  const child = spawn(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', ...args], { stdio: 'inherit', env: environment });
+  const child = spawn(process.execPath, browser ? ['node_modules/@playwright/test/cli.js', 'test', ...args] : ['node_modules/vitest/vitest.mjs', 'run', ...args], { stdio: 'inherit', env: environment });
   const interrupt = () => child.kill('SIGTERM');
   process.once('SIGINT', interrupt);
   process.once('SIGTERM', interrupt);

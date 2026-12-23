@@ -13,7 +13,7 @@ const otherRecipe = { ...seedRecipes[1], id: 'other-recipe', title: 'Рецеп�
 
 function renderApp(route = `/recipes/${ownRecipe.id}`) {
   return render(
-    <MemoryRouter initialEntries={[route]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[route]}>
       <App />
     </MemoryRouter>,
   );

@@ -103,7 +103,7 @@ describe('HTTP-интеграция каталога с демонстрацио
 
 describe('Ошибки и границы серверного источника', () => {
   it('без общей БД возвращает 503, а не пустой успешный каталог или деморецепты', async () => {
-    const app = await listenForTest({ repository: createProductionCatalogRepository() });
+    const app = await listenForTest({ repository: createProductionCatalogRepository(null) });
     try {
       for (const path of ['/api/recipes', '/api/products']) {
         const response = await fetch(`${app.url}${path}`);
@@ -151,7 +151,7 @@ describe('Ошибки и границы серверного источника
 
   it('передаёт отмену в адаптер при отключении клиента', async () => {
     let observed: AbortSignal | undefined;
-    const repository = createProductionCatalogRepository();
+    const repository = createProductionCatalogRepository(null);
     const app = await listenForTest({ repository: { ...repository,
       async searchPublished(_query, { signal }) {
         observed = signal;

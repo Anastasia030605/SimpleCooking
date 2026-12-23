@@ -1,4 +1,5 @@
 import { isIP } from 'node:net';
+import { createAccountService } from './account/service';
 import { createRecipeService } from './recipes/service';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Pool } from 'pg';
@@ -12,6 +13,7 @@ export type ApplicationHandler = (request: IncomingMessage, response: ServerResp
 export function createApplication(pool: Pool | undefined, options: ApplicationOptions): ApplicationHandler {
   const origin = new URL(options.origin);
   if (!['http:', 'https:'].includes(origin.protocol) || origin.origin !== options.origin) throw new Error('APP_ORIGIN must be an origin.');
+  const account = createAccountService(pool);
   const recipes = createRecipeService(pool);
   const auth = createAuth(pool, options.secureCookies ?? false);
   const attempts = new Map<string, { count: number; expires: number }>();
@@ -66,6 +68,22 @@ export function createApplication(pool: Pool | undefined, options: ApplicationOp
       const user = await auth.requireUser(request);
       if (request.method === 'DELETE') { await recipes.remove(id, user); json(response, 204); return true; }
       json(response, 200, { recipe: await recipes.update(id, await readJson(request), user) }); return true;
+    }
+    if (path === '/api/account/recipes' || path === '/api/account/favorites') {
+      method(request, response, ['GET', 'HEAD']);
+      const user = await auth.requireUser(request);
+      json(response, 200, path === '/api/account/recipes' ? await account.own(user) : await account.favorites(user)); return true;
+    }
+    const favoriteMatch = /^\/api\/account\/favorites\/([^/]+)$/.exec(path);
+    if (favoriteMatch) {
+      method(request, response, ['PUT', 'DELETE']); checkMutation(request, options.origin);
+      const user = await auth.requireUser(request);
+      let id: string;
+      try { id = decodeURIComponent(favoriteMatch[1]); }
+      catch { throw new CatalogHttpError(400, 'INVALID_ID', 'Некорректный адрес рецепта.'); }
+      if (request.method === 'PUT') await account.addFavorite(id,user);
+      else await account.removeFavorite(id,user);
+      json(response, 204); return true;
     }
     return false;
   };

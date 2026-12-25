@@ -8,6 +8,28 @@ describe('recipe HTTP read/write on shared PostgreSQL', () => {
   afterEach(async () => { await app?.close(); });
   const create = (cookie: string, body: unknown = recipeInput()) => app.request('/api/recipes', 'POST', body, cookie);
 
+  it('converts uploads, protects drafts and removes replaced photos', async () => {
+    const {cookie} = await app.register();
+    const sharp = (await import('sharp')).default;
+    const file = (await sharp({create:{width:1700,height:100,channels:3,background:'red'}}).png().toBuffer()).toString('base64');
+    expect((await app.request('/api/photos','POST',{file})).status).toBe(401);
+    expect((await app.request('/api/photos','POST',{file:'YmFk'},cookie)).status).toBe(400);
+    const {url} = await (await app.request('/api/photos','POST',{file},cookie)).json();
+    expect((await app.request(url)).status).toBe(404);
+    const image = await app.request(url,'GET',undefined,cookie);
+    expect(await sharp(Buffer.from(await image.arrayBuffer())).metadata()).toMatchObject({format:'webp',width:1600});
+    const body = {...recipeInput(), image:{url,alt:'Красная тарелка'}};
+    const other = await app.register('second@example.test');
+    expect((await create(other.cookie,body)).status).toBe(400);
+    const {recipe} = await (await create(cookie,{...body,status:'draft'})).json();
+    expect((await app.request(url)).status).toBe(404);
+    const path = '/api/recipes/'+recipe.id;
+    expect((await app.request(path,'PUT',body,cookie)).status).toBe(200);
+    expect((await app.request(url)).status).toBe(200);
+    await app.request(path,'PUT',recipeInput(),cookie);
+    expect((await app.request(url)).status).toBe(404);
+  });
+
   it('publishes via API, derives author from session, and serves search and details to a different browser', async () => {
     const { cookie, user } = await app.register();
     const response = await create(cookie, { ...recipeInput(), authorId: 'spoofed-author' });

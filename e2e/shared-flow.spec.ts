@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -74,6 +75,12 @@ test('registration → publication → another browser search → servings → f
     await register(author, 'Автор', 'author@example.test');
     await author.goto(`${origin}/recipes/new`);
     await author.getByLabel('Название *', { exact: true }).fill('Салат для сквозной проверки');
+    const buffer = await sharp({create:{width:1800,height:900,channels:3,background:'red'}}).png().toBuffer();
+    await author.getByLabel('Загрузить фотографию').setInputFiles({name:'salad.png',mimeType:'image/png',buffer});
+    const caption = author.getByLabel('Описание фотографии *', {exact:true});
+    await expect(caption).toHaveValue(/.+/, {timeout:20000});
+    await caption.fill('Красные помидоры в салатнице');
+    await expect(author.getByAltText('Красные помидоры в салатнице')).toBeVisible();
     await author.getByLabel('Категория *', { exact: true }).fill('Салаты');
     await author.getByLabel('Подготовка, минут *', { exact: true }).fill('5');
     await author.getByLabel('Приготовление, минут *', { exact: true }).fill('10');
@@ -97,6 +104,7 @@ test('registration → publication → another browser search → servings → f
     await expect(reader.getByText('Найдено: 1', { exact: true })).toBeVisible();
     const filterUrl = reader.url();
     await reader.getByRole('link', { name: /Салат для сквозной проверки/ }).click();
+    await expect(reader.getByAltText('Красные помидоры в салатнице')).toHaveJSProperty('naturalWidth',1600);
     await expect(reader.getByText('200 г', { exact: true })).toBeVisible();
     await reader.getByRole('button', { name: 'Увеличить порции', exact: true }).click();
     await expect(reader.getByText('300 г', { exact: true })).toBeVisible();

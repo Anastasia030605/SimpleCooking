@@ -24,7 +24,7 @@ describe('shared PostgreSQL schema', () => {
   it('migrates from empty schema and can repeat without changing data', async () => {
     await loadCatalogFixtures(database.pool, createCatalogFixtures());
     await migrate(database.pool);
-    expect((await database.pool.query('SELECT count(*)::int AS n FROM schema_migrations')).rows[0].n).toBe(1);
+    expect((await database.pool.query('SELECT count(*)::int AS n FROM schema_migrations')).rows[0].n).toBe(2);
     expect((await database.pool.query('SELECT count(*)::int AS n FROM recipes')).rows[0].n).toBe(7);
     expect((await database.pool.query("SELECT status FROM recipes WHERE id='legacy'")).rows[0].status).toBe('draft');
   });

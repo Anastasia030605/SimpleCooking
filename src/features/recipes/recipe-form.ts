@@ -53,7 +53,7 @@ export function validateRecipe(values: RecipeFormValues): FormErrors {
   }
   if (values.imageUrl.trim()) {
     try {
-      const url = new URL(values.imageUrl.trim());
+      const url = /^\/api\/photos\/[a-f0-9-]{36}$/.test(values.imageUrl) ? new URL(values.imageUrl, window.location.origin) : new URL(values.imageUrl.trim());
       if (!['http:', 'https:'].includes(url.protocol)) throw new Error();
     } catch { errors.imageUrl = 'Введите полный адрес изображения с https:// или http://.'; }
     if (!values.imageAlt.trim()) errors.imageAlt = 'Опишите, что изображено на фотографии.';

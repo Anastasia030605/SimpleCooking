@@ -36,7 +36,7 @@ export function validateRecipeInput(body: unknown): RecipeInput {
     const value = object(data.image);
     const url = text(value.url, 'image.url', 2048);
     const alt = text(value.alt, 'image.alt', 1000);
-    try { if (!['https:', 'http:'].includes(new URL(url).protocol)) throw new Error(); }
+    try { if (!/^\/api\/photos\/[a-f0-9-]{36}$/.test(url) && !['https:', 'http:'].includes(new URL(url).protocol)) throw new Error(); }
     catch { error('image.url', 'Введите полный http:// или https:// адрес изображения.'); }
     image = { url, alt };
   }

@@ -1,3 +1,4 @@
+import { apiRequest } from '../../data/apiRequest';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -26,6 +27,40 @@ function RecipeEditor({ recipe }: { recipe?: Recipe }) {
   const formRef = useRef<HTMLFormElement>(null);
   const navigate = useNavigate();
 
+  const [uploading, setUploading] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const [hint, setHint] = useState('');
+  const uploaded = values.imageUrl.startsWith('/api/photos/');
+
+  async function upload(file: File) {
+    setPhotoError('');
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+      setPhotoError('Выберите JPEG, PNG или WebP размером до 8 МБ.');
+      return;
+    }
+    setUploading(true);
+    try {
+      const encoded = await new Promise<string>((resolve,reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = () => reject(new Error('Не удалось прочитать файл.'));
+        reader.readAsDataURL(file);
+      });
+      const photo = await apiRequest<{url:string; alt:string; tone:string}>('/api/photos',{
+        method:'POST', body:JSON.stringify({file:encoded}),
+      });
+      setValues(current => ({
+        ...current, imageUrl:photo.url,
+        imageAlt:photo.alt || [current.title.trim(), 'На снимке преобладают ' + photo.tone + ' тона.'].filter(Boolean).join('. '),
+      }));
+      setHint(photo.alt ? 'Проверьте автоматическое описание и при необходимости исправьте его.' :
+        'Черновик составлен по цветам и названию. Уточните, что видно на фотографии.');
+      setErrors({});
+    } catch (error) {
+      setPhotoError(error instanceof Error ? error.message : 'Не удалось загрузить фото.');
+    } finally { setUploading(false); }
+  }
+
   function update<K extends keyof ServerFormValues>(key: K, value: ServerFormValues[K]) {
     setValues(current => ({ ...current, [key]: value }));
     setErrors({});
@@ -36,7 +71,7 @@ function RecipeEditor({ recipe }: { recipe?: Recipe }) {
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (isSaving || products.status !== 'ready') return;
+    if (isSaving || uploading || products.status !== 'ready') return;
     const nextErrors = validateRecipe(values);
     for (const item of values.ingredients) {
       if (!products.products?.some(product => product.id === item.productId)) nextErrors[`name-${item.id}`] = 'Выберите продукт из справочника.';
@@ -86,8 +121,22 @@ function RecipeEditor({ recipe }: { recipe?: Recipe }) {
             <Input id="cookTimeMinutes" label="Приготовление, минут *" type="number" min="0" step="1" value={values.cookTimeMinutes} required error={errors.cookTimeMinutes} onChange={e => update('cookTimeMinutes', e.target.value)} />
             <Input id="baseServings" label="Порции *" type="number" min="1" step="1" value={values.baseServings} required error={errors.baseServings} onChange={e => update('baseServings', e.target.value)} />
           </div>
-          <Input id="imageUrl" label="Ссылка на фотографию (необязательно)" type="url" placeholder="https://example.com/photo.jpg" value={values.imageUrl} error={errors.imageUrl} onChange={e => update('imageUrl', e.target.value)} />
-          <Input id="imageAlt" label={values.imageUrl.trim() ? 'Описание фотографии *' : 'Описание фотографии (если добавлена фотография)'} value={values.imageAlt} required={!!values.imageUrl.trim()} error={errors.imageAlt} onChange={e => update('imageAlt', e.target.value)} />
+          <Input type="file" label={values.imageUrl ? 'Заменить фотографию' : 'Загрузить фотографию'} accept="image/jpeg,image/png,image/webp"
+            aria-describedby="photo-formats" disabled={uploading || isSaving} onChange={event => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void upload(file);
+            }} />
+          <p id="photo-formats">JPEG, PNG или WebP до 8 МБ. После выбора файла появится черновик описания.</p>
+          <p role="status">{uploading ? 'Загружаем фото и готовим описание…' : hint}</p>
+          {photoError && <p role="alert">{photoError}</p>}
+          {!uploaded && <Input id="imageUrl" label="Ссылка на фотографию (необязательно)" type="url" disabled={uploading} value={values.imageUrl} error={errors.imageUrl} onChange={e => update('imageUrl', e.target.value)} />}
+          {uploaded && <img src={values.imageUrl} alt={values.imageAlt} style={{maxHeight:320,objectFit:'contain'}} />}
+          {values.imageUrl && <Button type="button" variant="secondary" disabled={uploading || isSaving} onClick={() => {
+            setValues(current => ({...current,imageUrl:'',imageAlt:''}));
+            setPhotoError(''); setHint('Фотография убрана.'); setErrors({});
+          }}>Убрать фотографию</Button>}
+          <Input id="imageAlt" label={values.imageUrl.trim() ? 'Описание фотографии *' : 'Описание фотографии (если добавлена фотография)'} disabled={uploading} maxLength={1000} value={values.imageAlt} required={!!values.imageUrl.trim()} error={errors.imageAlt} onChange={e => update('imageAlt', e.target.value)} />
         </section>
         <section className="form-panel" aria-labelledby="ingredients-heading">
           <h2 id="ingredients-heading">Ингредиенты</h2>
@@ -152,7 +201,7 @@ function RecipeEditor({ recipe }: { recipe?: Recipe }) {
           }}>Добавить шаг</Button>
         </section>
         <p className="visually-hidden" role="status">{announcement}</p>
-        <Button type="submit" disabled={isSaving || products.status !== 'ready'}>{isSaving ? 'Сохранение…' : recipe ? 'Сохранить изменения' : recipeStatus === 'draft' ? 'Сохранить черновик' : 'Опубликовать рецепт'}</Button>
+        <Button type="submit" disabled={isSaving || uploading || products.status !== 'ready'}>{isSaving ? 'Сохранение…' : recipe ? 'Сохранить изменения' : recipeStatus === 'draft' ? 'Сохранить черновик' : 'Опубликовать рецепт'}</Button>
       </form>
     </div>
   );

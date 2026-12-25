@@ -10,7 +10,7 @@ export function json(response: ServerResponse, status: number, body?: unknown): 
   response.end(serialized);
 }
 
-export async function readJson(request: IncomingMessage): Promise<unknown> {
+export async function readJson(request: IncomingMessage, limit = 256 * 1024): Promise<unknown> {
   const chunks = await new Promise<Buffer[]>((resolve, reject) => {
     const received: Buffer[] = [];
     let length = 0;
@@ -20,7 +20,7 @@ export async function readJson(request: IncomingMessage): Promise<unknown> {
     function failed() { cleanup(); reject(new CatalogHttpError(400, 'INVALID_BODY', 'Не удалось прочитать запрос.')); }
     function data(chunk: Buffer) {
       length += chunk.length;
-      if (length > 256 * 1024) {
+      if (length > limit) {
         cleanup(); request.once('error', () => {}); request.resume();
         reject(new CatalogHttpError(413, 'PAYLOAD_TOO_LARGE', 'Запрос слишком большой.')); return;
       }

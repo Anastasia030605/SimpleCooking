@@ -69,3 +69,16 @@ describe('server recipe pages', () => {
     await waitFor(() => expect(screen.getByText('/recipes/recipe-1')).toBeInTheDocument());
   });
 });
+
+it('previews the upload, lets the author edit its caption and remove the image', async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({url:'/api/photos/'+productId,alt:'Каша с ягодами',tone:'светлые'},201)));
+  render(<MemoryRouter><ServerRecipeFormPage /></MemoryRouter>);
+  await user.upload(screen.getByLabelText('Загрузить фотографию'),new File(['test'],'photo.png',{type:'image/png'}));
+  const alt = await screen.findByDisplayValue('Каша с ягодами');
+  await user.type(alt,' и мёдом');
+  expect(screen.getByRole('img',{name:'Каша с ягодами и мёдом'})).toBeInTheDocument();
+  await user.click(screen.getByRole('button',{name:'Убрать фотографию'}));
+  expect(screen.queryByRole('img')).toBeNull();
+  expect(screen.getByLabelText(/Ссылка на фотографию/)).toHaveValue('');
+});

@@ -58,6 +58,12 @@ async function requireOwner(client: PoolClient, id: string, user: User) {
 }
 
 async function writeParts(client: PoolClient, id: string, data: RecipeInput) {
+  if (data.image?.url.startsWith('/api/photos/')) {
+    const linked = await client.query(`UPDATE recipe_photos p SET recipe_id=r.id FROM recipes r
+      WHERE r.id=$1 AND p.url=$2 AND p.owner_id=r.author_id AND (p.recipe_id IS NULL OR p.recipe_id=r.id)`, [id,data.image.url]);
+    if (!linked.rowCount) throw new CatalogHttpError(400,'INVALID_PHOTO','Выберите фотографию заново.');
+  }
+  await client.query('DELETE FROM recipe_photos WHERE recipe_id=$1 AND url IS DISTINCT FROM $2',[id,data.image?.url ?? null]);
   const ids = [...new Set(data.ingredients.map((item) => item.productId!))];
   const products = await client.query('SELECT id FROM products WHERE id=ANY($1::uuid[])', [ids]);
   const known = new Set(products.rows.map((row) => row.id));
@@ -106,6 +112,7 @@ export function createRecipeService(pool: Pool | undefined) {
     },
     remove: (id: string, user: User) => inDatabase(pool, async (client) => {
       await requireOwner(client,id,user);
+      await client.query('DELETE FROM recipe_photos WHERE recipe_id=$1',[id]);
       await client.query('UPDATE recipes SET deleted_at=now(),updated_at=now() WHERE id=$1', [id]);
     }),
   };

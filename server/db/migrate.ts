@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import type { DatabasePool } from './pool';
 
-const files = ['001_shared_schema.sql'];
+const files = ['001_shared_schema.sql', '002_photos.sql'];
 
 /** Transactional, ordered migrations. A changed applied migration is an error. */
 export async function migrate(pool: DatabasePool): Promise<void> {

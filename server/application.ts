@@ -1,3 +1,4 @@
+import { uploadPhoto, servePhoto } from './photos';
 import { isIP } from 'node:net';
 import { createAccountService } from './account/service';
 import { createRecipeService } from './recipes/service';
@@ -33,6 +34,19 @@ export function createApplication(pool: Pool | undefined, options: ApplicationOp
   }
   return async (request, response, url) => {
     const path = url.pathname;
+    if (path === '/api/photos') {
+      method(request,response,['POST']);
+      checkMutation(request,options.origin);
+      const user = await auth.requireUser(request);
+      limit(request);
+      json(response,201,await uploadPhoto(pool,user,await readJson(request, 11 * 1024 * 1024)));
+      return true;
+    }
+    if (path.startsWith('/api/photos/')) {
+      method(request,response,['GET','HEAD']);
+      await servePhoto(pool,path,response,await auth.current(request));
+      return true;
+    }
     if (path === '/api/auth/me') {
       method(request, response, ['GET', 'HEAD']);
       json(response, 200, { user: await auth.current(request) }); return true;
